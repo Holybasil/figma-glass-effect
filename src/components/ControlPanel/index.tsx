@@ -12,6 +12,9 @@ interface ControlPanelProps {
   showLights?: boolean;
   onShowLightsChange?: (v: boolean) => void;
   className?: string;
+
+  label?: React.ReactNode;
+  maxDepth?: number;
 }
 
 const ControlPanel = ({
@@ -20,6 +23,8 @@ const ControlPanel = ({
   showLights,
   onShowLightsChange,
   className,
+  label,
+  maxDepth = 100,
 }: ControlPanelProps) => {
   const isRainbow = showLights !== undefined;
 
@@ -27,12 +32,12 @@ const ControlPanel = ({
     <Popover.Root>
       <Popover.Trigger
         className={cn(
-          "absolute z-50 flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm duration-150 hover:bg-white/25  focus:outline-none",
+          "absolute z-50 flex gap-1 py-1 px-2 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm duration-150 hover:bg-white/25  focus:outline-none",
           className,
         )}
         aria-label="Glass settings"
       >
-        <Settings2 size={13} />
+        {label} <Settings2 size={13} />
       </Popover.Trigger>
 
       <Popover.Portal>
@@ -52,27 +57,27 @@ const ControlPanel = ({
               />
               <Slider
                 label="Depth"
-                value={params.bezelWidth}
+                value={params.depth}
                 min={5}
-                max={100}
+                max={maxDepth}
                 step={1}
-                onChange={(v) => onChange({ ...params, bezelWidth: v })}
+                onChange={(v) => onChange({ ...params, depth: v })}
               />
               <Slider
                 label="Frost"
-                value={params.blurAmt}
+                value={params.frost}
                 min={0}
                 max={5}
                 step={0.05}
-                onChange={(v) => onChange({ ...params, blurAmt: v })}
+                onChange={(v) => onChange({ ...params, frost: v })}
               />
               <Slider
-                label="Light Strength"
-                value={params.specOpacity}
+                label="Light Intensity"
+                value={params.lightIntensity}
                 min={0}
                 max={1}
                 step={0.01}
-                onChange={(v) => onChange({ ...params, specOpacity: v })}
+                onChange={(v) => onChange({ ...params, lightIntensity: v })}
               />
               <Slider
                 label="Dispersion"

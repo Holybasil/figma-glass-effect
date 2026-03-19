@@ -8,9 +8,9 @@ interface GlassCardWithSvgInnerShadowProps {
   overLight?: boolean;
   lightAngle?: number;
   refraction?: number;
-  bezelWidth?: number;
-  blurAmt?: number;
-  specOpacity?: number;
+  depth?: number;
+  frost?: number;
+  lightIntensity?: number;
   dispersion?: number;
 }
 
@@ -20,9 +20,9 @@ const GlassCardWithSvgInnerShadow = ({
   overLight = false,
   lightAngle,
   refraction,
-  bezelWidth,
-  blurAmt,
-  specOpacity,
+  depth,
+  frost,
+  lightIntensity,
   dispersion,
 }: GlassCardWithSvgInnerShadowProps) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -68,9 +68,9 @@ const GlassCardWithSvgInnerShadow = ({
           overLight={overLight}
           lightAngle={lightAngle}
           refraction={refraction}
-          bezelWidth={bezelWidth}
-          blurAmt={blurAmt}
-          specOpacity={specOpacity}
+          depth={depth}
+          frost={frost}
+          lightIntensity={lightIntensity}
           dispersion={dispersion}
         />
       )}

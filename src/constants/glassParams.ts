@@ -1,8 +1,8 @@
 export interface GlassParams {
   refraction: number;
-  bezelWidth: number;
-  blurAmt: number;
-  specOpacity: number;
+  depth: number;
+  frost: number;
+  lightIntensity: number;
   dispersion: number;
 }
 
@@ -12,9 +12,9 @@ export interface RainbowParams extends GlassParams {
 
 export const DEFAULT_GLASS_PARAMS: GlassParams = {
   refraction: 50,
-  bezelWidth: 20,
-  blurAmt: 0.3,
-  specOpacity: 0.65,
+  depth: 20,
+  frost: 0.3,
+  lightIntensity: 0.65,
   dispersion: 0,
 };
 

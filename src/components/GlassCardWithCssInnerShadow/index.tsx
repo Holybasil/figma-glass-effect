@@ -1,7 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import GlassFilterSvgBase from "./GlassFilterSvgBase";
 import { cn } from "../../lib/utils";
-import ControlPanel from "../ControlPanel";
 
 interface GlassCardWithCssInnerShadowProps {
   className?: string;
@@ -10,9 +9,9 @@ interface GlassCardWithCssInnerShadowProps {
   style?: React.CSSProperties;
   lightAngle?: number;
   refraction?: number;
-  bezelWidth?: number;
-  blurAmt?: number;
-  specOpacity?: number;
+  depth?: number;
+  frost?: number;
+  lightIntensity?: number;
   dispersion?: number;
 }
 
@@ -23,9 +22,9 @@ const GlassCardWithCssInnerShadow = ({
   style,
   lightAngle,
   refraction,
-  bezelWidth,
-  blurAmt,
-  specOpacity,
+  depth,
+  frost,
+  lightIntensity,
   dispersion,
 }: GlassCardWithCssInnerShadowProps) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -77,9 +76,9 @@ const GlassCardWithCssInnerShadow = ({
           overLight={overLight}
           lightAngle={lightAngle}
           refraction={refraction}
-          bezelWidth={bezelWidth}
-          blurAmt={blurAmt}
-          specOpacity={specOpacity}
+          depth={depth}
+          frost={frost}
+          lightIntensity={lightIntensity}
           dispersion={dispersion}
         />
       )}

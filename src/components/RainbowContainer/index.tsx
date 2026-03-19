@@ -2,9 +2,9 @@ import GlassCardWithCssInnerShadow from "../GlassCardWithCssInnerShadow";
 
 export interface RainbowGlassParams {
   refraction?: number;
-  bezelWidth?: number;
-  blurAmt?: number;
-  specOpacity?: number;
+  depth?: number;
+  frost?: number;
+  lightIntensity?: number;
   dispersion?: number;
   showLights?: boolean;
 }
@@ -22,9 +22,9 @@ const INNER_ARCH = { x: 149, width: 174, height: 274, top: 150 };
 
 const RainbowContainer = ({
   refraction,
-  bezelWidth,
-  blurAmt,
-  specOpacity,
+  depth,
+  frost,
+  lightIntensity,
   dispersion,
   showLights = true,
 }: RainbowGlassParams = {}) => {
@@ -191,9 +191,9 @@ const RainbowContainer = ({
           className="on-dark absolute"
           lightAngle={Math.PI / 2}
           refraction={refraction}
-          bezelWidth={bezelWidth}
-          blurAmt={blurAmt}
-          specOpacity={specOpacity}
+          depth={depth}
+          frost={frost}
+          lightIntensity={lightIntensity}
           dispersion={dispersion}
           style={{
             width: arch.width,

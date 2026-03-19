@@ -11,9 +11,9 @@ interface GlassFilterSvgWithInnerShadowProps {
   overLight?: boolean;
   lightAngle?: number;
   refraction?: number;
-  bezelWidth?: number;
-  blurAmt?: number;
-  specOpacity?: number;
+  depth?: number;
+  frost?: number;
+  lightIntensity?: number;
   dispersion?: number;
 }
 
@@ -21,7 +21,7 @@ const SURFACE_FN = (x: number) => Math.pow(1 - Math.pow(1 - x, 4), 0.25);
 
 function calculateRefractionProfile(
   glassThickness: number,
-  bezelWidth: number,
+  depth: number,
   ior: number,
   samples = 128,
 ): Float64Array {
@@ -46,17 +46,17 @@ function calculateRefractionProfile(
       profile[i] = 0;
       continue;
     }
-    profile[i] = ref[0] * ((y * bezelWidth + glassThickness) / ref[1]);
+    profile[i] = ref[0] * ((y * depth + glassThickness) / ref[1]);
   }
   return profile;
 }
 
-// Refractive
+// Refractive — full-perimeter displacement using roundedRectSDF
 function generateDisplacementMap(
   w: number,
   h: number,
   radius: number,
-  bezelWidth: number,
+  depth: number,
   profile: Float64Array,
   maxDisp: number,
 ): string {
@@ -73,32 +73,26 @@ function generateDisplacementMap(
     d[i + 2] = 0;
     d[i + 3] = 255;
   }
-  const r = radius,
-    rSq = r * r,
-    r1Sq = (r + 1) ** 2;
-  const rBSq = Math.max(r - bezelWidth, 0) ** 2;
-  const wB = w - r * 2,
-    hB = h - r * 2,
-    S = profile.length;
+  const S = profile.length;
   for (let y1 = 0; y1 < h; y1++) {
     for (let x1 = 0; x1 < w; x1++) {
-      const x = x1 < r ? x1 - r : x1 >= w - r ? x1 - r - wB : 0;
-      const y = y1 < r ? y1 - r : y1 >= h - r ? y1 - r - hB : 0;
-      const dSq = x * x + y * y;
-      if (dSq > r1Sq || dSq < rBSq) continue;
-      const dist = Math.sqrt(dSq);
-      const fromSide = r - dist;
-      const op =
-        dSq < rSq
-          ? 1
-          : 1 - (dist - Math.sqrt(rSq)) / (Math.sqrt(r1Sq) - Math.sqrt(rSq));
-      if (op <= 0 || dist === 0) continue;
-      const cos = x / dist,
-        sin = y / dist;
-      const bi = Math.min(((fromSide / bezelWidth) * S) | 0, S - 1);
+      const { dist, nx, ny } = roundedRectSDF(x1, y1, w, h, radius);
+
+      // Outside the shape
+      if (dist > 1) continue;
+
+      const fromEdge = -dist;
+      if (fromEdge >= depth) continue;
+
+      // Anti-aliasing at outer edge (1px feather)
+      const op = dist > 0 ? 1 - dist : 1;
+
+      if (fromEdge <= 0 && op <= 0) continue;
+
+      const bi = Math.min(((Math.max(0, fromEdge) / depth) * S) | 0, S - 1);
       const disp = profile[bi] || 0;
-      const dX = (-cos * disp) / maxDisp,
-        dY = (-sin * disp) / maxDisp;
+      const dX = (-nx * disp) / maxDisp;
+      const dY = (-ny * disp) / maxDisp;
       const idx = (y1 * w + x1) * 4;
       d[idx] = (128 + dX * 127 * op + 0.5) | 0;
       d[idx + 1] = (128 + dY * 127 * op + 0.5) | 0;
@@ -108,12 +102,12 @@ function generateDisplacementMap(
   return c.toDataURL();
 }
 
-// highlight
+// highlight — full-perimeter specular using roundedRectSDF
 function generateSpecularMap(
   w: number,
   h: number,
   radius: number,
-  bezelWidth: number,
+  depth: number,
   angle = -Math.PI / 4,
 ): string {
   if (typeof window === "undefined") return "";
@@ -124,30 +118,22 @@ function generateSpecularMap(
   const img = ctx.createImageData(w, h);
   const d = img.data;
   d.fill(0);
-  const r = radius,
-    rSq = r * r,
-    r1Sq = (r + 1) ** 2;
-  const rBSq = Math.max(r - bezelWidth, 0) ** 2;
-  const wB = w - r * 2,
-    hB = h - r * 2;
   const sv = [Math.cos(angle), Math.sin(angle)];
   for (let y1 = 0; y1 < h; y1++) {
     for (let x1 = 0; x1 < w; x1++) {
-      const x = x1 < r ? x1 - r : x1 >= w - r ? x1 - r - wB : 0;
-      const y = y1 < r ? y1 - r : y1 >= h - r ? y1 - r - hB : 0;
-      const dSq = x * x + y * y;
-      if (dSq > r1Sq || dSq < rBSq) continue;
-      const dist = Math.sqrt(dSq);
-      const fromSide = r - dist;
-      const op =
-        dSq < rSq
-          ? 1
-          : 1 - (dist - Math.sqrt(rSq)) / (Math.sqrt(r1Sq) - Math.sqrt(rSq));
-      if (op <= 0 || dist === 0) continue;
-      const cos = x / dist,
-        sin = -y / dist;
-      const dot = Math.abs(cos * sv[0] + sin * sv[1]);
-      const edge = Math.sqrt(Math.max(0, 1 - (1 - fromSide) ** 2));
+      const { dist, nx, ny } = roundedRectSDF(x1, y1, w, h, radius);
+
+      if (dist > 1) continue;
+
+      const fromEdge = -dist;
+      if (fromEdge >= depth) continue;
+
+      const op = dist > 0 ? 1 - dist : 1;
+      if (op <= 0) continue;
+
+      // Flip ny for screen-to-math Y convention
+      const dot = Math.abs(nx * sv[0] + -ny * sv[1]);
+      const edge = Math.sqrt(Math.max(0, 1 - (1 - Math.max(0, fromEdge)) ** 2));
       const coeff = dot * edge;
       const alpha = (255 * Math.pow(coeff, 1.5) * op) | 0;
       const idx = (y1 * w + x1) * 4;
@@ -289,23 +275,20 @@ const GlassFilterSvgWithInnerShadow = ({
   overLight = false,
   lightAngle = -Math.PI / 4,
   refraction = DEFAULT_GLASS_PARAMS.refraction,
-  bezelWidth: bezelWidthProp = DEFAULT_GLASS_PARAMS.bezelWidth,
-  blurAmt: blurAmtProp = DEFAULT_GLASS_PARAMS.blurAmt,
-  specOpacity: specOpacityProp = DEFAULT_GLASS_PARAMS.specOpacity,
+  depth: depthProp = DEFAULT_GLASS_PARAMS.depth,
+  frost: frostProp = DEFAULT_GLASS_PARAMS.frost,
+  lightIntensity: lightIntensityProp = DEFAULT_GLASS_PARAMS.lightIntensity,
   dispersion = DEFAULT_GLASS_PARAMS.dispersion,
 }: GlassFilterSvgWithInnerShadowProps) => {
   const { ior, glassThickness } = refractionToParams(refraction);
-  const bezelWidthVal = bezelWidthProp;
-
   const { dispUrl, specUrl, scale, shadowUrl, highlightUrl } = useMemo(() => {
-    const clampedBezel = Math.min(
-      bezelWidthVal,
-      borderRadius - 1,
+    const clampedDepth = Math.min(
+      depthProp,
       Math.min(width, height) / 2 - 1,
     );
     const profile = calculateRefractionProfile(
       glassThickness,
-      clampedBezel,
+      clampedDepth,
       ior,
       128,
     );
@@ -314,7 +297,7 @@ const GlassFilterSvgWithInnerShadow = ({
       width,
       height,
       borderRadius,
-      clampedBezel,
+      clampedDepth,
       profile,
       maxDisp,
     );
@@ -322,7 +305,7 @@ const GlassFilterSvgWithInnerShadow = ({
       width,
       height,
       borderRadius,
-      clampedBezel * 2.5,
+      clampedDepth * 2.5,
       lightAngle,
     );
     const { shadowUrl, highlightUrl } = generateInnerLightMap(
@@ -340,11 +323,11 @@ const GlassFilterSvgWithInnerShadow = ({
     lightAngle,
     ior,
     glassThickness,
-    bezelWidthVal,
+    depthProp,
   ]);
 
-  const blurAmt = overLight ? 1 : blurAmtProp;
-  const specOpacity = overLight ? 0.8 : specOpacityProp;
+  const frost = overLight ? 1 : frostProp;
+  const lightIntensity = overLight ? 0.8 : lightIntensityProp;
 
   return (
     <svg
@@ -358,7 +341,7 @@ const GlassFilterSvgWithInnerShadow = ({
         <filter id={filterId} x="0%" y="0%" width="100%" height="100%">
           <feGaussianBlur
             in="SourceGraphic"
-            stdDeviation={blurAmt}
+            stdDeviation={frost}
             result="blurred_source"
           />
           <feImage
@@ -460,7 +443,7 @@ const GlassFilterSvgWithInnerShadow = ({
             result="spec_masked"
           />
           <feComponentTransfer in="spec_layer" result="spec_faded">
-            <feFuncA type="linear" slope={specOpacity} />
+            <feFuncA type="linear" slope={lightIntensity} />
           </feComponentTransfer>
           <feBlend
             in="spec_masked"

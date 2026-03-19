@@ -62,6 +62,7 @@ function App() {
           className="relative col-start-1 row-start-2 row-end-5"
         >
           <ControlPanel
+            label="🌈"
             className="absolute top-[calc(33.33%+14px)] right-3"
             params={rainbowParams}
             onChange={(p) => setRainbowParams((prev) => ({ ...prev, ...p }))}
@@ -69,6 +70,7 @@ function App() {
             onShowLightsChange={(v) =>
               setRainbowParams((prev) => ({ ...prev, showLights: v }))
             }
+            maxDepth={123}
           />
         </div>
 
@@ -82,9 +84,11 @@ function App() {
           }}
         >
           <ControlPanel
+            label="🧊"
             className="absolute top-3 right-3"
             params={rectParams}
             onChange={setRectParams}
+            maxDepth={79}
           />
         </div>
 
@@ -108,7 +112,7 @@ function App() {
           left="25%"
           top="37.5%"
         >
-          <GlassCardWithCssInnerShadow className="highlight-on-dark w-50 h-12 text-center text-white leading-12">
+          <GlassCardWithCssInnerShadow className="highlight-on-dark w-50 h-12 text-center leading-12">
             With CSS Highlight
           </GlassCardWithCssInnerShadow>
         </DraggableWrapper>
@@ -122,9 +126,9 @@ function App() {
           <GlassCardWithSvgInnerShadow
             className="w-60 h-60 rounded-[120px] no-highlight"
             refraction={18}
-            bezelWidth={50}
-            blurAmt={DEFAULT_GLASS_PARAMS.blurAmt}
-            specOpacity={DEFAULT_GLASS_PARAMS.specOpacity}
+            depth={50}
+            frost={DEFAULT_GLASS_PARAMS.frost}
+            lightIntensity={DEFAULT_GLASS_PARAMS.lightIntensity}
             dispersion={60}
           />
         </DraggableWrapper>
@@ -135,27 +139,27 @@ function App() {
           left="75%"
           top="72.5%"
         >
-          <GlassCardWithCssInnerShadow
+          <GlassCardWithSvgInnerShadow
             className="w-60 h-40 no-highlight"
             refraction={rectParams.refraction}
-            bezelWidth={rainbowParams.bezelWidth}
-            blurAmt={rainbowParams.blurAmt}
-            specOpacity={rainbowParams.specOpacity}
-            dispersion={rainbowParams.dispersion}
+            depth={rectParams.depth}
+            frost={rectParams.frost}
+            lightIntensity={rectParams.lightIntensity}
+            dispersion={rectParams.dispersion}
           />
         </DraggableWrapper>
 
         <DraggableWrapper
-          id="rainbow-container "
+          id="rainbow-container"
           offset={offsets["rainbow-container"]}
           left="25%"
           top="70%"
         >
           <RainbowContainer
             refraction={rainbowParams.refraction}
-            bezelWidth={rainbowParams.bezelWidth}
-            blurAmt={rainbowParams.blurAmt}
-            specOpacity={rainbowParams.specOpacity}
+            depth={rainbowParams.depth}
+            frost={rainbowParams.frost}
+            lightIntensity={rainbowParams.lightIntensity}
             dispersion={rainbowParams.dispersion}
             showLights={rainbowParams.showLights}
           />
